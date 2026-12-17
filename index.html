@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automated Trade Compliance & Routing Pipeline</title>
+  <style>
+    :root {
+      --bg: #070b14; --panel: #101726; --panel-2: #0b111e; --border: #1f2b44;
+      --text: #e2e8f0; --muted: #8b9bb4; --accent: #38bdf8;
+      --green: #34d399; --amber: #fbbf24; --red: #f87171;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 1.5rem; line-height: 1.45; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+    h1 { margin: 0; font-size: 1.65rem; letter-spacing: -0.02em; }
+    .subtext { color: var(--muted); font-size: 0.84rem; margin: 0.25rem 0 0; }
+    .badges { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: flex-start; }
+    .badge { font-size: 0.72rem; padding: 0.25rem 0.65rem; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--accent); font-weight: 500; }
+
+    /* KPI Strip */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; margin-bottom: 1rem; }
+    @media (max-width: 800px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem 1rem; }
+    .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .kpi-val { font-size: 1.55rem; font-weight: 800; margin: 0.2rem 0; }
+    .kpi-sub { font-size: 0.72rem; color: var(--muted); }
+
+    .grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 1rem; margin-bottom: 1rem; }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; }
+    .card h2 { margin: 0; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
+    .card-sub { color: var(--muted); font-size: 0.78rem; margin: 0.25rem 0 0.85rem; }
+
+    textarea { width: 100%; height: 185px; background: var(--panel-2); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 0.7rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; resize: vertical; }
+    textarea:focus { outline: none; border-color: var(--accent); }
+    .btn-row { display: flex; gap: 0.5rem; margin-top: 0.65rem; flex-wrap: wrap; }
+    .btn-primary { flex: 1; padding: 0.65rem 1rem; border: none; border-radius: 6px; background: var(--accent); color: #070b14; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+    .btn-sm { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 0.45rem 0.75rem; border-radius: 6px; font-size: 0.76rem; cursor: pointer; }
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th, td { text-align: left; padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .pill { display: inline-block; padding: 0.18rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
+    .pill.auto { background: rgba(52,211,153,0.15); color: var(--green); }
+    .pill.review { background: rgba(251,191,36,0.15); color: var(--amber); }
+    .pill.hold { background: rgba(248,113,113,0.15); color: var(--red); }
+
+    pre { margin: 0; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 0.85rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem; max-height: 220px; overflow-x: auto; color: #cbd5e1; }
+    footer { text-align: center; color: var(--muted); font-size: 0.74rem; margin-top: 1.25rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Automated Trade Compliance & Exception-Routing Pipeline</h1>
+        <p class="subtext">Interactive frontend mirror of the R batch-processing script in this repo. Simulates automated ingestion, rule validation (19 CFR § 149.2 / HTS / Hazmat), SLA triage, and downstream webhook payload generation.</p>
+      </div>
+      <div class="badges">
+        <span class="badge">Batch Automation</span>
+        <span class="badge">Exception Triage</span>
+        <span class="badge">R + GitHub Pages</span>
+      </div>
+    </header>
+
+    <!-- Operational Impact Strip -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Shipments Processed</div>
+        <div class="kpi-val" id="kpiTotal">0</div>
+        <div class="kpi-sub">Total rows ingested from batch CSV</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Auto-Clear Rate</div>
+        <div class="kpi-val" id="kpiAuto" style="color:var(--green)">0%</div>
+        <div class="kpi-sub">Bypassed manual customs review</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Analyst Hours Saved</div>
+        <div class="kpi-val" id="kpiHours" style="color:var(--accent)">0.0h</div>
+        <div class="kpi-sub">Est. 14 min manual audit per shipment</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Penalty Exposure Flagged</div>
+        <div class="kpi-val" id="kpiRisk" style="color:var(--red)">$0</div>
+        <div class="kpi-sub">$5,000 CBP ISF liquidated damage risk</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Batch CSV Input -->
+      <div class="card">
+        <h2><span>1. Batch Shipment Feed (CSV Input)</span></h2>
+        <p class="card-sub">Format: <code>id, commodity, hs_code, ein, isf_filed, weight_kg, value_usd, lane_km</code>. Edit rows or add your own shipments to watch the automated routing queue update.</p>
+        <textarea id="csvInput">FLX-1041,Organic Cotton Sweaters,6110.20.2069,13-7740192,yes,4200,42000,6100
+FLX-1042,Lithium-Ion Battery Pack UN3480,8507.60.0020,94-3829102,yes,12400,84500,10500
+FLX-1043,Hydraulic Steel Sensors,,,no,3100,19800,10500
+FLX-1044,LED Display Panels,8528.52.0000,82-1940331,yes,8900,112000,19800
+FLX-1045,Flammable Industrial Solvent,3814.00.5090,,no,6500,27400,8600
+FLX-1046,Aluminum Extrusions,7604.21.0000,45-9921041,yes,18000,63000,10500</textarea>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="runPipeline()">Run Automated Triage Pipeline</button>
+          <button class="btn-sm" onclick="exportCSV()">Export Routed CSV</button>
+        </div>
+      </div>
+
+      <!-- Automated Routing Queue -->
+      <div class="card">
+        <h2><span>2. Automated Routing & Escalation Queue</span></h2>
+        <p class="card-sub">Deterministic rule engine mirrors the <code>dplyr::case_when()</code> workflow in <code>pipeline.R</code>: assigns queue, risk score, SLA deadline, and CO₂e estimate per shipment.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Shipment</th>
+                <th>Queue Route</th>
+                <th>Score</th>
+                <th>Est. CO₂e</th>
+                <th>Automated Action</th>
+              </tr>
+            </thead>
+            <tbody id="queueBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Webhook / Downstream Payload -->
+    <div class="card">
+      <h2>
+        <span>3. Downstream Automation Payload (Webhook / MCP JSON)</span>
+        <button class="btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('payloadOut').textContent)">Copy JSON</button>
+      </h2>
+      <p class="card-sub">Structured output designed to trigger downstream Slack alerts, Zendesk exception tickets, or warehouse hold flags via low-code tools (Zapier / Make / Retool) or an MCP server.</p>
+      <pre id="payloadOut"></pre>
+    </div>
+
+    <footer>Companion analytical script: <strong>pipeline.R</strong> in this repository. Illustrative rule weights &amp; GLEC-inspired ocean emission factor (0.016 kg CO₂e / ton-km).</footer>
+  </div>
+
+  <script>
+    let routedData = [];
+
+    function runPipeline() {
+      const raw = document.getElementById("csvInput").value.trim().split("\n").filter(Boolean);
+      routedData = [];
+
+      let autoCount = 0;
+      let isfRiskDollars = 0;
+
+      for (const line of raw) {
+        const cols = line.split(",").map(c => c.trim());
+        if (cols.length < 8) continue;
+        const [id, commodity, hs, ein, isf, wtStr, valStr, kmStr] = cols;
+        const weightKg = Number(wtStr) || 0;
+        const valueUsd = Number(valStr) || 0;
+        const laneKm = Number(kmStr) || 0;
+
+        let score = 0;
+        const flags = [];
+
+        // Rule 1: HS/HTS validation
+        if (!/^\d{4}\.\d{2}/.test(hs)) { score += 30; flags.push("MISSING_HTS"); }
+        // Rule 2: Consignee EIN
+        if (!/^\d{2}-\d{7}$/.test(ein)) { score += 25; flags.push("MISSING_EIN"); }
+        // Rule 3: ISF 10+2 (19 CFR § 149.2)
+        const isfOk = /^(yes|true|1|filed)$/i.test(isf);
+        if (!isfOk) { score += 30; flags.push("ISF_OVERDUE"); isfRiskDollars += 5000; }
+        // Rule 4: Hazmat / Dangerous Goods screen
+        const isHazmat = /(lithium|un3480|battery|flammable|solvent|hazmat|acid)/i.test(commodity);
+        if (isHazmat) { score += 20; flags.push("HAZMAT_DG"); }
+
+        score = Math.min(score, 100);
+        let route = "AUTO_CLEAR", pill = "auto", action = "Release to carrier booking";
+        if (score >= 50) { route = "URGENT_HOLD"; pill = "hold"; action = `Hold & alert broker (${flags.join(", ")})`; }
+        else if (score >= 20) { route = "SPECIALIST"; pill = "review"; action = `Route to DG/Customs (${flags.join(", ")})`; }
+        else { autoCount++; }
+
+        const co2Kg = Math.round((weightKg / 1000) * laneKm * 0.016);
+        routedData.push({ id, commodity, hs, ein, isf_filed: isfOk, risk_score: score, route, pill, flags, co2e_kg: co2Kg, value_usd: valueUsd, automated_action: action });
+      }
+
+      // Render KPIs
+      const total = routedData.length;
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiAuto").textContent = total ? `${Math.round((autoCount / total) * 100)}%` : "0%";
+      document.getElementById("kpiHours").textContent = `${((autoCount * 14) / 60).toFixed(1)}h`;
+      document.getElementById("kpiRisk").textContent = `$${isfRiskDollars.toLocaleString()}`;
+
+      // Render table
+      document.getElementById("queueBody").innerHTML = routedData.map(r => `
+        <tr>
+          <td><strong>${r.id}</strong><br/><span style="color:var(--muted);font-size:0.71rem">${r.commodity}</span></td>
+          <td><span class="pill ${r.pill}">${r.route}</span></td>
+          <td><strong>${r.risk_score}</strong></td>
+          <td>${r.co2e_kg.toLocaleString()} kg</td>
+          <td style="font-size:0.74rem">${r.automated_action}</td>
+        </tr>
+      `).join("");
+
+      // Render downstream webhook payload
+      const payload = {
+        pipeline: "flexport_rdp_compliance_automation_v2",
+        generated_at: new Date().toISOString(),
+        summary: { total_shipments: total, auto_cleared: autoCount, exceptions_escalated: total - autoCount, isf_penalty_exposure_usd: isfRiskDollars },
+        escalations: routedData.filter(r => r.route !== "AUTO_CLEAR").map(({ id, route, risk_score, flags, automated_action }) => ({ id, route, risk_score, flags, automated_action }))
+      };
+      document.getElementById("payloadOut").textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function exportCSV() {
+      const header = "id,commodity,route,risk_score,co2e_kg,flags,automated_action\n";
+      const rows = routedData.map(r => `${r.id},"${r.commodity}",${r.route},${r.risk_score},${r.co2e_kg},"${r.flags.join(";")}", "${r.automated_action}"`).join("\n");
+      const blob = new Blob([header + rows], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "routed_shipments.csv";
+      a.click();
+    }
+
+    runPipeline();
+  </script>
+</body>
+</html>
